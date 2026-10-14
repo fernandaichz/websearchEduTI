@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pra-proses Teks - EduAI Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0A1220; --panel: #111C30; --panel-2: #0D1729; --line: #26344D;
+      --gold: #C9A86A; --gold-light: #E8D2A0; --text: #ECE7DC; --muted: #9AA7BD;
+      --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      --sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; flex-direction: column; background: var(--ink); color: var(--text); font-family: var(--sans); line-height: 1.65; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+    header { border-bottom: 1px solid var(--line); }
+    .bar { max-width: 1000px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .brand svg { width: 22px; height: 22px; }
+    nav { display: flex; gap: 28px; font-size: .92rem; color: var(--muted); }
+    nav a:hover, nav a[aria-current] { color: var(--gold-light); }
+    main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 56px 24px 80px; }
+    h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.05; }
+    .lead { margin-top: 14px; color: var(--muted); max-width: 58ch; }
+
+    .try { margin-top: 32px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .try textarea {
+      flex: 1 1 360px; min-height: 84px; resize: vertical; padding: 14px 16px;
+      background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+      font: inherit; font-size: .98rem;
+    }
+    .try textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(232,210,160,.15); }
+    .try button {
+      align-self: flex-start; border: 0; cursor: pointer; padding: 14px 28px; border-radius: 999px;
+      font: inherit; font-weight: 600; font-size: .92rem; color: #1A1305;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    }
+    .try button:hover { filter: brightness(1.08); }
+
+    .note { margin-top: 18px; padding: 12px 16px; border: 1px solid #6C5A37; border-radius: 10px; color: var(--gold-light); font-size: .88rem; }
+    .note code { font-family: var(--mono); }
+
+    .steps { margin-top: 36px; list-style: none; display: grid; gap: 0; }
+    .step { display: grid; grid-template-columns: 56px 1fr; gap: 0 18px; padding-bottom: 30px; position: relative; }
+    .step:not(:last-child)::before { content: ""; position: absolute; left: 27px; top: 52px; bottom: 6px; width: 1px; background: var(--line); }
+    .no { width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--gold); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 1.6rem; color: var(--gold); background: var(--ink); position: relative; z-index: 1; }
+    .step h2 { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; line-height: 1.2; padding-top: 6px; }
+    .desc { margin-top: 4px; color: var(--muted); font-size: .9rem; }
+    .out { margin-top: 12px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-family: var(--mono); font-size: .86rem; color: var(--text); word-break: break-word; min-height: 48px; }
+    .out.empty { color: #6F7E96; font-style: italic; font-family: var(--sans); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { padding: 3px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-family: var(--mono); font-size: .82rem; }
+    .step:last-child .chip { border-color: var(--gold); color: var(--gold-light); }
+    .count { margin-top: 8px; font-size: .8rem; color: var(--muted); }
+    footer { padding: 24px; text-align: center; font-size: .82rem; color: #6F7E96; border-top: 1px solid var(--line); }
+    @media (max-width: 560px) { .step { grid-template-columns: 44px 1fr; gap: 0 12px; } .no { width: 42px; height: 42px; font-size: 1.3rem; } .step:not(:last-child)::before { left: 21px; top: 42px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a href="/" class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A86A" stroke-width="1.6" aria-hidden="true"><path d="M3 20 L20 5"/><path d="M3 20 L21 13"/><circle cx="3" cy="20" r="1.6" fill="#C9A86A"/></svg>
+        EduAI Search
+      </a>
+      <nav>
+        <a href="/">Beranda</a>
+        <a href="{{ url_for('preprocessing') }}" aria-current="page">Pra-proses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Pipeline pra-proses teks</h1>
+    <p class="lead">
+      Kueri dan seluruh dokumen melewati lima tahap yang sama sebelum dibobot dengan TF-IDF.
+      Coba teks apa saja di bawah untuk melihat hasil tiap tahap.
+    </p>
+
+    <form class="try" action="{{ url_for('preprocessing') }}" method="get">
+      <textarea name="text" aria-label="Teks yang akan diproses" required>{{ text }}</textarea>
+      <button type="submit">Proses</button>
+    </form>
+
+    {% if not stemming_active %}
+    <p class="note" role="status">
+      Stemming belum aktif karena library <code>nltk</code> belum terpasang. Jalankan
+      <code>python -m pip install nltk</code>, lalu restart server.
+    </p>
+    {% endif %}
+
+    <ol class="steps">
+      <li class="step">
+        <span class="no">1</span>
+        <div>
+          <h2>Case folding</h2>
+          <p class="desc">Semua huruf diubah menjadi huruf kecil.</p>
+          <div class="out">{{ steps.case_folding }}</div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="no">2</span>
+        <div>
+          <h2>Cleansing</h2>
+          <p class="desc">URL, tag HTML, angka, dan tanda baca dibuang.</p>
+          <div class="out {% if not steps.cleansing %}empty{% endif %}">{{ steps.cleansing or 'Tidak ada teks tersisa.' }}</div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="no">3</span>
+        <div>
+          <h2>Tokenizing</h2>
+          <p class="desc">Teks dipecah menjadi kata-kata terpisah.</p>
+          <div class="out {% if not steps.tokens %}empty{% endif %}">
+            {% if steps.tokens %}<div class="chips">{% for t in steps.tokens %}<span class="chip">{{ t }}</span>{% endfor %}</div>{% else %}Tidak ada token.{% endif %}
+          </div>
+          <p class="count">{{ steps.tokens|length }} token</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="no">4</span>
+        <div>
+          <h2>Stopword removal</h2>
+          <p class="desc">Kata umum seperti <em>the</em>, <em>of</em>, dan <em>for</em> dibuang karena tidak membedakan dokumen.</p>
+          <div class="out {% if not steps.stopword_removal %}empty{% endif %}">
+            {% if steps.stopword_removal %}<div class="chips">{% for t in steps.stopword_removal %}<span class="chip">{{ t }}</span>{% endfor %}</div>{% else %}Semua kata dibuang sebagai stop word.{% endif %}
+          </div>
+          <p class="count">{{ steps.stopword_removal|length }} token tersisa, {{ steps.tokens|length - steps.stopword_removal|length }} dibuang</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="no">5</span>
+        <div>
+          <h2>Stemming</h2>
+          <p class="desc">Kata dikembalikan ke bentuk dasar (algoritma Porter), mis. <em>learning</em> menjadi <em>learn</em>. Inilah term akhir yang dibobot TF-IDF.</p>
+          <div class="out {% if not steps.stemming %}empty{% endif %}">
+            {% if steps.stemming %}<div class="chips">{% for t in steps.stemming %}<span class="chip">{{ t }}</span>{% endfor %}</div>{% else %}Tidak ada term akhir.{% endif %}
+          </div>
+        </div>
+      </li>
+    </ol>
+  </main>
+
+  <footer>Aplikasi Web Search Engine &bull; VSM &amp; TF-IDF &copy; 2026</footer>
+</body>
+</html>

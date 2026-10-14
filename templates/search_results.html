@@ -1,0 +1,266 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hasil Pencarian: {{ query }} - EduAI Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0A1220;
+      --panel: #111C30;
+      --panel-2: #0D1729;
+      --line: #26344D;
+      --gold: #C9A86A;
+      --gold-light: #E8D2A0;
+      --text: #ECE7DC;
+      --muted: #9AA7BD;
+      --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      --sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--ink);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(10,18,32,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .bar {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .brand svg { width: 22px; height: 22px; }
+    .search {
+      flex: 1;
+      max-width: 520px;
+      padding: 1px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, var(--gold-light), #6C5A37 45%, var(--gold));
+      transition: box-shadow .25s;
+    }
+    .search:focus-within { box-shadow: 0 0 0 4px rgba(232,210,160,.18); }
+    .search-inner { display: flex; align-items: center; background: var(--panel); border-radius: 999px; padding: 4px 4px 4px 18px; }
+    .search input {
+      flex: 1; min-width: 0; background: transparent; border: 0;
+      padding: 9px 10px; font: inherit; font-size: .95rem; color: var(--text);
+    }
+    .search input:focus { outline: none; }
+    .search button {
+      border: 0; cursor: pointer; border-radius: 999px; padding: 9px 22px;
+      font: inherit; font-weight: 600; font-size: .88rem; color: #1A1305;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      transition: filter .2s;
+    }
+    .search button:hover { filter: brightness(1.08); }
+
+    /* Konten */
+    main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 44px 24px 72px; }
+    .summary { padding-bottom: 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .summary h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.1; word-break: break-word; }
+    .summary p { margin-top: 6px; color: var(--muted); font-size: .92rem; }
+    .badge { font-size: .8rem; color: var(--gold-light); border: 1px solid var(--gold); border-radius: 999px; padding: 5px 14px; white-space: nowrap; }
+
+    .results { margin-top: 28px; display: grid; gap: 22px; list-style: none; }
+    .card {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 6px 20px;
+      padding: 26px 28px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      transition: border-color .25s;
+    }
+    .card:hover { border-color: #6C5A37; }
+    .rank { font-family: var(--serif); font-size: 3rem; line-height: 1; color: var(--gold); }
+    .card h2 { font-family: var(--serif); font-weight: 600; font-size: 1.55rem; line-height: 1.2; }
+    .card h2 a { transition: color .2s; }
+    .card h2 a:hover { color: var(--gold-light); }
+    .meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .84rem; color: var(--muted); }
+    .meta b { font-weight: 600; color: var(--text); }
+    .score { margin-top: 14px; display: flex; align-items: center; gap: 12px; font-size: .84rem; color: var(--muted); }
+    .score strong { color: var(--gold-light); font-weight: 600; font-family: var(--mono); }
+    .track { flex: 1; max-width: 200px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .track span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); }
+    .abstract { margin-top: 14px; color: #C4CCDA; font-size: .95rem; }
+    .open {
+      display: inline-block; margin-top: 18px;
+      font-size: .86rem; font-weight: 600; color: var(--gold-light);
+      border: 1px solid var(--gold); border-radius: 999px; padding: 8px 20px;
+      transition: background .2s, color .2s;
+    }
+    .open:hover { background: var(--gold); color: #1A1305; }
+
+    /* Rincian VSM */
+    details { margin-top: 20px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+    summary { cursor: pointer; padding: 12px 16px; font-size: .88rem; font-weight: 600; color: var(--text); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--gold); font-size: 1.2rem; line-height: 1; }
+    details[open] summary::after { content: "\2212"; }
+    .detail-body { padding: 0 16px 16px; }
+    .detail-body p { color: var(--muted); font-size: .84rem; margin-bottom: 10px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; text-align: left; }
+    th { padding: 10px 14px; background: #162340; color: var(--gold-light); font-weight: 600; white-space: nowrap; }
+    td { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); }
+    td.term { font-family: var(--mono); color: var(--text); }
+    td.num { font-family: var(--mono); }
+    .empty-row { text-align: center; font-style: italic; }
+
+    /* Keadaan kosong */
+    .empty { margin-top: 28px; padding: 56px 28px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+    .empty h2 { font-family: var(--serif); font-weight: 500; font-size: 2rem; }
+    .empty p { margin: 10px auto 0; max-width: 44ch; color: var(--muted); }
+    .empty .open { margin-top: 24px; }
+
+    .pq code { font-family: var(--mono); color: var(--gold-light); }
+    .pq a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
+    footer { padding: 24px; text-align: center; font-size: .82rem; color: #6F7E96; border-top: 1px solid var(--line); }
+
+    @media (max-width: 680px) {
+      .bar { flex-wrap: wrap; }
+      .search { order: 3; flex-basis: 100%; max-width: none; }
+      .card { grid-template-columns: 1fr; padding: 22px 20px; }
+      .rank { font-size: 2.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="bar">
+      <a href="/" class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A86A" stroke-width="1.6" aria-hidden="true">
+          <path d="M3 20 L20 5"/><path d="M3 20 L21 13"/><circle cx="3" cy="20" r="1.6" fill="#C9A86A"/>
+        </svg>
+        EduAI Search
+      </a>
+      <form class="search" action="/search" method="GET" role="search">
+        <div class="search-inner">
+          <input type="search" name="q" value="{{ query }}" required autocomplete="off" aria-label="Kata kunci pencarian">
+          <button type="submit">Cari</button>
+        </div>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    {% if not query %}
+      <div class="empty">
+        <h2>Masukkan kata kunci</h2>
+        <p>Ketik topik penelitian pada kotak pencarian di atas untuk menemukan artikel yang relevan.</p>
+        <a href="/" class="open">Kembali ke beranda</a>
+      </div>
+
+    {% elif results %}
+      <div class="summary">
+        <div>
+          <h1>&ldquo;{{ query }}&rdquo;</h1>
+          <p>{{ results|length }} artikel paling relevan, diurutkan menurut skor cosine similarity.</p>
+          <p class="pq">Kueri setelah pra-proses: <code>{{ processed_query }}</code> &middot; <a href="{{ url_for('preprocessing', text=query) }}">lihat tahapannya</a></p>
+        </div>
+        <span class="badge">Top relevan (VSM)</span>
+      </div>
+
+      <ol class="results">
+        {% for res in results %}
+        <li class="card">
+          <div class="rank" aria-label="Peringkat {{ res.rank }}">{{ res.rank }}</div>
+          <div>
+            <h2>
+              {% if res.url %}<a href="{{ res.url }}" target="_blank" rel="noopener">{{ res.title }}</a>{% else %}{{ res.title }}{% endif %}
+            </h2>
+
+            <div class="meta">
+              <span><b>Penulis</b> {{ res.authors }}</span>
+              <span><b>Tahun</b> {{ res.year }}</span>
+              <span><b>Sumber</b> {{ res.source }}</span>
+            </div>
+
+            <div class="score">
+              <span>Cosine similarity</span>
+              <strong>{{ res.score }}</strong>
+              <div class="track" aria-hidden="true"><span style="width: {{ (res.score / results[0].score * 100)|round(1) }}%"></span></div>
+            </div>
+
+            <p class="abstract">{{ res.abstract }}</p>
+
+            {% if res.url %}
+            <a class="open" href="{{ res.url }}" target="_blank" rel="noopener">Buka sumber jurnal</a>
+            {% endif %}
+
+            <!-- Rincian perhitungan VSM & TF-IDF (untuk dosen) -->
+            <details {% if loop.first %}open{% endif %}>
+              <summary>Rincian perhitungan VSM (TF-IDF &amp; cosine similarity)</summary>
+              <div class="detail-body">
+                <p>Kata dari kueri yang ditemukan pada artikel ini, beserta bobot vektornya:</p>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Kata kunci (term)</th>
+                        <th>Bobot TF-IDF dokumen</th>
+                        <th>Bobot TF-IDF kueri</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% if res.calculation_details %}
+                        {% for detail in res.calculation_details %}
+                        <tr>
+                          <td class="term">{{ detail.word }}</td>
+                          <td class="num">{{ detail.tfidf_doc }}</td>
+                          <td class="num">{{ detail.tfidf_query }}</td>
+                        </tr>
+                        {% endfor %}
+                      {% else %}
+                        <tr><td colspan="3" class="empty-row">Tidak ada term kueri yang beririsan langsung.</td></tr>
+                      {% endif %}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+
+    {% else %}
+      <div class="empty">
+        <h2>Dokumen tidak ditemukan</h2>
+        <p>Tidak ada artikel yang cocok dengan &ldquo;{{ query }}&rdquo;. Coba istilah lain, dan gunakan kata kunci berbahasa Inggris.</p>
+        <p class="pq">Kueri setelah pra-proses: <code>{{ processed_query or '(kosong, semua kata dibuang sebagai stop word)' }}</code></p>
+        <a href="/" class="open">Kembali ke beranda</a>
+      </div>
+    {% endif %}
+  </main>
+
+  <footer>Aplikasi Web Search Engine &bull; VSM &amp; TF-IDF &copy; 2026</footer>
+
+</body>
+</html>
