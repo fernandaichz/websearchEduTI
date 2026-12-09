@@ -1,12 +1,23 @@
 ﻿<!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hasil Pencarian: {{ query }} - EduAI Search</title>
+
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('eduai-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+
   <style>
     :root {
       --ink: #0A1220;
@@ -17,11 +28,34 @@
       --gold-light: #E8D2A0;
       --text: #ECE7DC;
       --muted: #9AA7BD;
+      --abstract-text: #C4CCDA;
+      --header-bg: rgba(10,18,32,.92);
+      --table-header: #162340;
+      --footer-text: #6F7E96;
+      --hover-bg: rgba(201, 168, 106, .12);
       --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
       --sans: "Manrope", "Segoe UI", system-ui, sans-serif;
       --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
     }
+
+    [data-theme="light"] {
+      --ink: #F5F6F8;
+      --panel: #FFFFFF;
+      --panel-2: #F0F2F5;
+      --line: #DCE1E8;
+      --gold: #A77B32;
+      --gold-light: #85601F;
+      --text: #202B3C;
+      --muted: #69778B;
+      --abstract-text: #526176;
+      --header-bg: rgba(255,255,255,.94);
+      --table-header: #E8EDF4;
+      --footer-text: #778397;
+      --hover-bg: rgba(167, 123, 50, .10);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       min-height: 100vh;
       display: flex;
@@ -31,16 +65,16 @@
       font-family: var(--sans);
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
+      transition: background-color .3s ease, color .3s ease;
     }
     a { color: inherit; text-decoration: none; }
     :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
 
-    /* Navbar */
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(10,18,32,.92);
+      background: var(--header-bg);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
     }
@@ -53,37 +87,122 @@
       justify-content: space-between;
       gap: 20px;
     }
-    .brand { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .brand {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
     .brand svg { width: 22px; height: 22px; }
+
+    /* SEARCH & AUTOCOMPLETE */
+    .search-wrapper { position: relative; flex: 1; max-width: 520px; }
     .search {
-      flex: 1;
-      max-width: 520px;
       padding: 1px;
       border-radius: 999px;
       background: linear-gradient(120deg, var(--gold-light), #6C5A37 45%, var(--gold));
-      transition: box-shadow .25s;
     }
-    .search:focus-within { box-shadow: 0 0 0 4px rgba(232,210,160,.18); }
-    .search-inner { display: flex; align-items: center; background: var(--panel); border-radius: 999px; padding: 4px 4px 4px 18px; }
+    .search:focus-within { box-shadow: 0 0 0 4px rgba(201,168,106,.18); }
+    .search-inner {
+      display: flex;
+      align-items: center;
+      background: var(--panel);
+      border-radius: 999px;
+      padding: 4px 4px 4px 18px;
+    }
     .search input {
-      flex: 1; min-width: 0; background: transparent; border: 0;
-      padding: 9px 10px; font: inherit; font-size: .95rem; color: var(--text);
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      padding: 9px 10px;
+      font: inherit;
+      font-size: .95rem;
+      color: var(--text);
     }
     .search input:focus { outline: none; }
     .search button {
-      border: 0; cursor: pointer; border-radius: 999px; padding: 9px 22px;
-      font: inherit; font-weight: 600; font-size: .88rem; color: #1A1305;
+      border: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 9px 22px;
+      font: inherit;
+      font-weight: 600;
+      font-size: .88rem;
+      color: #1A1305;
       background: linear-gradient(135deg, var(--gold-light), var(--gold));
-      transition: filter .2s;
     }
-    .search button:hover { filter: brightness(1.08); }
 
-    /* Konten */
+    .suggestions-box {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, .35);
+      overflow: hidden;
+      display: none;
+    }
+    .suggestions-box.show { display: block; }
+    .suggestions-list { list-style: none; padding: 6px 0; }
+    .suggestion-item {
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: .92rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .suggestion-item:hover, .suggestion-item.active {
+      background: var(--hover-bg);
+      color: var(--gold-light);
+    }
+    .suggestion-icon { width: 15px; height: 15px; color: var(--gold); flex-shrink: 0; }
+    .suggestion-text mark { background: transparent; color: var(--gold-light); font-weight: 600; }
+
+    .theme-toggle {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--gold-light);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .25s, transform .25s;
+    }
+    .theme-toggle:hover { background: var(--gold); color: #1A1305; transform: rotate(15deg); }
+
     main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 44px 24px 72px; }
-    .summary { padding-bottom: 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-    .summary h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.1; word-break: break-word; }
+    .summary {
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .summary h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.1; }
     .summary p { margin-top: 6px; color: var(--muted); font-size: .92rem; }
-    .badge { font-size: .8rem; color: var(--gold-light); border: 1px solid var(--gold); border-radius: 999px; padding: 5px 14px; white-space: nowrap; }
+    .badge {
+      font-size: .8rem;
+      color: var(--gold-light);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 5px 14px;
+    }
 
     .results { margin-top: 28px; display: grid; gap: 22px; list-style: none; }
     .card {
@@ -94,59 +213,106 @@
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 14px;
-      transition: border-color .25s;
     }
-    .card:hover { border-color: #6C5A37; }
+    .card:hover { border-color: var(--gold); }
     .rank { font-family: var(--serif); font-size: 3rem; line-height: 1; color: var(--gold); }
     .card h2 { font-family: var(--serif); font-weight: 600; font-size: 1.55rem; line-height: 1.2; }
-    .card h2 a { transition: color .2s; }
     .card h2 a:hover { color: var(--gold-light); }
     .meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .84rem; color: var(--muted); }
     .meta b { font-weight: 600; color: var(--text); }
+
     .score { margin-top: 14px; display: flex; align-items: center; gap: 12px; font-size: .84rem; color: var(--muted); }
     .score strong { color: var(--gold-light); font-weight: 600; font-family: var(--mono); }
     .track { flex: 1; max-width: 200px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
     .track span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); }
-    .abstract { margin-top: 14px; color: #C4CCDA; font-size: .95rem; }
+    .abstract { margin-top: 14px; color: var(--abstract-text); font-size: .95rem; }
+
     .open {
-      display: inline-block; margin-top: 18px;
-      font-size: .86rem; font-weight: 600; color: var(--gold-light);
-      border: 1px solid var(--gold); border-radius: 999px; padding: 8px 20px;
-      transition: background .2s, color .2s;
+      display: inline-block;
+      margin-top: 18px;
+      font-size: .86rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 8px 20px;
     }
     .open:hover { background: var(--gold); color: #1A1305; }
 
-    /* Rincian VSM */
     details { margin-top: 20px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
-    summary { cursor: pointer; padding: 12px 16px; font-size: .88rem; font-weight: 600; color: var(--text); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    summary {
+      cursor: pointer;
+      padding: 12px 16px;
+      font-size: .88rem;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
     summary::-webkit-details-marker { display: none; }
-    summary::after { content: "+"; color: var(--gold); font-size: 1.2rem; line-height: 1; }
+    summary::after { content: "+"; color: var(--gold); font-size: 1.2rem; }
     details[open] summary::after { content: "\2212"; }
     .detail-body { padding: 0 16px 16px; }
     .detail-body p { color: var(--muted); font-size: .84rem; margin-bottom: 10px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: .84rem; text-align: left; }
-    th { padding: 10px 14px; background: #162340; color: var(--gold-light); font-weight: 600; white-space: nowrap; }
+    th { padding: 10px 14px; background: var(--table-header); color: var(--gold-light); font-weight: 600; }
     td { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); }
     td.term { font-family: var(--mono); color: var(--text); }
     td.num { font-family: var(--mono); }
-    .empty-row { text-align: center; font-style: italic; }
 
-    /* Keadaan kosong */
+    /* PAGINATION */
+    .pagination {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .page-info { font-size: .86rem; color: var(--muted); }
+    .page-info strong { color: var(--text); }
+    .page-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .page-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: .86rem;
+      font-weight: 600;
+    }
+    .page-btn:hover:not(.disabled):not(.active) { border-color: var(--gold); color: var(--gold-light); }
+    .page-btn.active {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      border-color: var(--gold);
+      color: #1A1305;
+      pointer-events: none;
+    }
+    .page-btn.disabled { opacity: .4; pointer-events: none; }
+    .page-ellipsis { padding: 0 6px; color: var(--muted); }
+
     .empty { margin-top: 28px; padding: 56px 28px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
     .empty h2 { font-family: var(--serif); font-weight: 500; font-size: 2rem; }
     .empty p { margin: 10px auto 0; max-width: 44ch; color: var(--muted); }
-    .empty .open { margin-top: 24px; }
-
     .pq code { font-family: var(--mono); color: var(--gold-light); }
-    .pq a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; }
-    footer { padding: 24px; text-align: center; font-size: .82rem; color: #6F7E96; border-top: 1px solid var(--line); }
+    .pq a { color: var(--gold-light); text-decoration: underline; }
+
+    footer { padding: 24px; text-align: center; font-size: .82rem; color: var(--footer-text); border-top: 1px solid var(--line); }
 
     @media (max-width: 680px) {
       .bar { flex-wrap: wrap; }
-      .search { order: 3; flex-basis: 100%; max-width: none; }
+      .search-wrapper { order: 3; flex-basis: 100%; max-width: none; }
       .card { grid-template-columns: 1fr; padding: 22px 20px; }
-      .rank { font-size: 2.2rem; }
+      .pagination { justify-content: center; text-align: center; }
     }
   </style>
 </head>
@@ -155,17 +321,38 @@
   <header>
     <div class="bar">
       <a href="/" class="brand">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A86A" stroke-width="1.6" aria-hidden="true">
-          <path d="M3 20 L20 5"/><path d="M3 20 L21 13"/><circle cx="3" cy="20" r="1.6" fill="#C9A86A"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.6">
+          <path d="M3 20 L20 5"/>
+          <path d="M3 20 L21 13"/>
+          <circle cx="3" cy="20" r="1.6" fill="var(--gold)"/>
         </svg>
         EduAI Search
       </a>
-      <form class="search" action="/search" method="GET" role="search">
-        <div class="search-inner">
-          <input type="search" name="q" value="{{ query }}" required autocomplete="off" aria-label="Kata kunci pencarian">
-          <button type="submit">Cari</button>
+
+      <div class="search-wrapper" id="searchWrapper">
+        <form class="search" id="searchForm" action="{{ url_for('search') }}" method="GET" role="search">
+          <div class="search-inner">
+            <input
+              type="search"
+              name="q"
+              id="searchInput"
+              value="{{ query }}"
+              required
+              autocomplete="off"
+              aria-label="Kata kunci pencarian"
+              placeholder="Cari artikel penelitian...">
+            <button type="submit">Cari</button>
+          </div>
+        </form>
+
+        <div class="suggestions-box" id="suggestionsBox" role="listbox">
+          <ul class="suggestions-list" id="suggestionsList"></ul>
         </div>
-      </form>
+      </div>
+
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Ganti tema">
+        <span id="themeIcon" aria-hidden="true">☀️</span>
+      </button>
     </div>
   </header>
 
@@ -181,19 +368,29 @@
       <div class="summary">
         <div>
           <h1>&ldquo;{{ query }}&rdquo;</h1>
-          <p>{{ results|length }} artikel paling relevan, diurutkan menurut skor cosine similarity.</p>
-          <p class="pq">Kueri setelah pra-proses: <code>{{ processed_query }}</code> &middot; <a href="{{ url_for('preprocessing', text=query) }}">lihat tahapannya</a></p>
+          <p>
+            Ditemukan <strong>{{ total_results }}</strong> artikel relevan
+            (Halaman {{ page }} dari {{ total_pages }}), diurutkan menurut skor cosine similarity.
+          </p>
+          <p class="pq">
+            Kueri setelah pra-proses: <code>{{ processed_query }}</code> &middot;
+            <a href="{{ url_for('preprocessing', text=query) }}">lihat tahapannya</a>
+          </p>
         </div>
-        <span class="badge">Top relevan (VSM)</span>
+        <span class="badge">Semua relevan (VSM)</span>
       </div>
 
       <ol class="results">
         {% for res in results %}
         <li class="card">
-          <div class="rank" aria-label="Peringkat {{ res.rank }}">{{ res.rank }}</div>
+          <div class="rank">{{ res.rank }}</div>
           <div>
             <h2>
-              {% if res.url %}<a href="{{ res.url }}" target="_blank" rel="noopener">{{ res.title }}</a>{% else %}{{ res.title }}{% endif %}
+              {% if res.url %}
+                <a href="{{ res.url }}" target="_blank" rel="noopener">{{ res.title }}</a>
+              {% else %}
+                {{ res.title }}
+              {% endif %}
             </h2>
 
             <div class="meta">
@@ -205,17 +402,18 @@
             <div class="score">
               <span>Cosine similarity</span>
               <strong>{{ res.score }}</strong>
-              <div class="track" aria-hidden="true"><span style="width: {{ (res.score / results[0].score * 100)|round(1) }}%"></span></div>
+              <div class="track">
+                <span style="width: {{ ((res.score / max_score * 100) if max_score else 0)|round(1) }}%"></span>
+              </div>
             </div>
 
             <p class="abstract">{{ res.abstract }}</p>
 
             {% if res.url %}
-            <a class="open" href="{{ res.url }}" target="_blank" rel="noopener">Buka sumber jurnal</a>
+              <a class="open" href="{{ res.url }}" target="_blank" rel="noopener">Buka sumber jurnal</a>
             {% endif %}
 
-            <!-- Rincian perhitungan VSM & TF-IDF (untuk dosen) -->
-            <details {% if loop.first %}open{% endif %}>
+            <details {% if loop.first and page == 1 %}open{% endif %}>
               <summary>Rincian perhitungan VSM (TF-IDF &amp; cosine similarity)</summary>
               <div class="detail-body">
                 <p>Kata dari kueri yang ditemukan pada artikel ini, beserta bobot vektornya:</p>
@@ -231,14 +429,14 @@
                     <tbody>
                       {% if res.calculation_details %}
                         {% for detail in res.calculation_details %}
-                        <tr>
-                          <td class="term">{{ detail.word }}</td>
-                          <td class="num">{{ detail.tfidf_doc }}</td>
-                          <td class="num">{{ detail.tfidf_query }}</td>
-                        </tr>
+                          <tr>
+                            <td class="term">{{ detail.word }}</td>
+                            <td class="num">{{ detail.tfidf_doc }}</td>
+                            <td class="num">{{ detail.tfidf_query }}</td>
+                          </tr>
                         {% endfor %}
                       {% else %}
-                        <tr><td colspan="3" class="empty-row">Tidak ada term kueri yang beririsan langsung.</td></tr>
+                        <tr><td colspan="3">Tidak ada term kueri yang beririsan langsung.</td></tr>
                       {% endif %}
                     </tbody>
                   </table>
@@ -250,11 +448,45 @@
         {% endfor %}
       </ol>
 
+      {% if total_pages > 1 %}
+      <nav class="pagination" aria-label="Navigasi halaman">
+        <div class="page-info">
+          Menampilkan <strong>{{ results[0].rank }}&ndash;{{ results[-1].rank }}</strong> dari <strong>{{ total_results }}</strong> artikel
+        </div>
+
+        <div class="page-links">
+          {% if page > 1 %}
+            <a class="page-btn" href="{{ url_for('search', q=query, page=page-1) }}">&larr; Sebelumnya</a>
+          {% else %}
+            <span class="page-btn disabled">&larr; Sebelumnya</span>
+          {% endif %}
+
+          {% for p in range(1, total_pages + 1) %}
+            {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+              {% if p == page %}
+                <span class="page-btn active">{{ p }}</span>
+              {% else %}
+                <a class="page-btn" href="{{ url_for('search', q=query, page=p) }}">{{ p }}</a>
+              {% endif %}
+            {% elif p == page - 3 or p == page + 3 %}
+              <span class="page-ellipsis">&hellip;</span>
+            {% endif %}
+          {% endfor %}
+
+          {% if page < total_pages %}
+            <a class="page-btn" href="{{ url_for('search', q=query, page=page+1) }}">Selanjutnya &rarr;</a>
+          {% else %}
+            <span class="page-btn disabled">Selanjutnya &rarr;</span>
+          {% endif %}
+        </div>
+      </nav>
+      {% endif %}
+
     {% else %}
       <div class="empty">
         <h2>Dokumen tidak ditemukan</h2>
-        <p>Tidak ada artikel yang cocok dengan &ldquo;{{ query }}&rdquo;. Coba istilah lain, dan gunakan kata kunci berbahasa Inggris.</p>
-        <p class="pq">Kueri setelah pra-proses: <code>{{ processed_query or '(kosong, semua kata dibuang sebagai stop word)' }}</code></p>
+        <p>Tidak ada artikel yang cocok dengan &ldquo;{{ query }}&rdquo;. Coba istilah lain berbahasa Inggris.</p>
+        <p class="pq">Kueri setelah pra-proses: <code>{{ processed_query or '(kosong)' }}</code></p>
         <a href="/" class="open">Kembali ke beranda</a>
       </div>
     {% endif %}
@@ -262,5 +494,134 @@
 
   <footer>Aplikasi Web Search Engine &bull; VSM &amp; TF-IDF &copy; 2026</footer>
 
+  <script>
+    // 1. DARK / LIGHT MODE
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const html = document.documentElement;
+
+    function applyTheme(theme) {
+      html.setAttribute('data-theme', theme);
+      themeIcon.textContent = theme === 'light' ? '🌙' : '☀️';
+      themeToggle.setAttribute('title', theme === 'light' ? 'Aktifkan Dark Mode' : 'Aktifkan Light Mode');
+      try { localStorage.setItem('eduai-theme', theme); } catch (e) {}
+    }
+
+    let savedTheme = 'dark';
+    try { savedTheme = localStorage.getItem('eduai-theme') || 'dark'; } catch (e) {}
+    applyTheme(savedTheme);
+
+    themeToggle.addEventListener('click', () => {
+      applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // 2. PREDIKSI KATA PENCARIAN (AUTOCOMPLETE)
+    const searchWrapper = document.getElementById('searchWrapper');
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+    const suggestionsBox = document.getElementById('suggestionsBox');
+    const suggestionsList = document.getElementById('suggestionsList');
+
+    let debounceTimer = null;
+    let activeIndex = -1;
+    let currentSuggestions = [];
+
+    function highlightMatch(text, query) {
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+    }
+
+    function hideSuggestions() {
+      suggestionsBox.classList.remove('show');
+      activeIndex = -1;
+    }
+
+    function selectSuggestion(value) {
+      searchInput.value = value;
+      hideSuggestions();
+      searchForm.submit();
+    }
+
+    function renderSuggestions(items, query) {
+      suggestionsList.innerHTML = '';
+      currentSuggestions = items;
+      activeIndex = -1;
+
+      if (!items || items.length === 0) {
+        hideSuggestions();
+        return;
+      }
+
+      items.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.className = 'suggestion-item';
+        li.innerHTML = `
+          <svg class="suggestion-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span class="suggestion-text">${highlightMatch(item, query)}</span>
+        `;
+        li.addEventListener('mousedown', e => {
+          e.preventDefault();
+          selectSuggestion(item);
+        });
+        suggestionsList.appendChild(li);
+      });
+
+      suggestionsBox.classList.add('show');
+    }
+
+    searchInput.addEventListener('input', function () {
+      const q = this.value.trim();
+      clearTimeout(debounceTimer);
+      if (q.length < 2) { hideSuggestions(); return; }
+
+      debounceTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`{{ url_for('suggestions') }}?q=${encodeURIComponent(q)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (searchInput.value.trim() !== q) return;
+          renderSuggestions(data.suggestions, q);
+        } catch (err) {}
+      }, 150);
+    });
+
+    searchInput.addEventListener('keydown', function (e) {
+      const items = suggestionsList.querySelectorAll('.suggestion-item');
+      if (!suggestionsBox.classList.contains('show') || items.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIndex = (activeIndex + 1) % items.length;
+        updateActive(items);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIndex = (activeIndex - 1 + items.length) % items.length;
+        updateActive(items);
+      } else if (e.key === 'Enter' && activeIndex >= 0) {
+        e.preventDefault();
+        selectSuggestion(currentSuggestions[activeIndex]);
+      } else if (e.key === 'Escape') {
+        hideSuggestions();
+      }
+    });
+
+    function updateActive(items) {
+      items.forEach((el, idx) => el.classList.toggle('active', idx === activeIndex));
+      if (activeIndex >= 0) searchInput.value = currentSuggestions[activeIndex];
+    }
+
+    searchInput.addEventListener('focus', function () {
+      if (this.value.trim().length >= 2 && currentSuggestions.length > 0) {
+        suggestionsBox.classList.add('show');
+      }
+    });
+
+    document.addEventListener('click', e => {
+      if (!searchWrapper.contains(e.target)) hideSuggestions();
+    });
+  </script>
 </body>
 </html>
